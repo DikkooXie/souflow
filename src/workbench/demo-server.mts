@@ -14,7 +14,7 @@ import type { IssueTracker } from "../connections/issue-tracker.mts";
 import { createIssueVerifier, type VerifyIssue } from "../execution/issue-verification.mts";
 import { createIssueDispatch, type Claim, type IssueDeliveryOptions } from "./issue-dispatch.mts";
 import { createGitHubDeliveryReviewer } from "./github-delivery-review.mts";
-import { loadTrustedVerification, type TrustedVerificationConfig } from "./trusted-verification.mts";
+import { loadTrustedVerifications, type TrustedVerificationConfigs } from "./trusted-verification.mts";
 import { createPrePrAmendments, type PrePrAmendmentEvent } from "./pre-pr-amendment.mts";
 import { createServer, type Server } from "node:http";
 import { hostname } from "node:os";
@@ -64,7 +64,7 @@ type WorkbenchOptions = {
   issueTracker?: IssueTracker;
   verifyIssue?: VerifyIssue;
   issueDelivery?: Omit<IssueDeliveryOptions, "prepare"> & { image: string; model?: string; planningModel?: string; timeoutMs: number;
-    verificationBundle?: TrustedVerificationConfig };
+    verificationBundle?: TrustedVerificationConfigs };
   memberTrackers?: ReadonlyMap<string, IssueTracker>;
   candidateDiscovery?: boolean;
   autoPlanIssues?: CandidatePlanningScope;
@@ -199,8 +199,8 @@ export function createWorkbenchServer(receiptDelay?: number, live?: LiveOptions,
         ? createPlannedIssuePublication(audit.checkpoint<IssuePublication>(`github-publications:${issueTracker.repo.toLowerCase()}`)) : undefined;
       let reviewScope: ((claim: Claim) => DeliveryReviewScope | undefined) | undefined;
       let reviewSourceHandoff: NonNullable<IssueDeliveryOptions["reviewSourceHandoff"]> | undefined;
-      const trustedVerification = issueDelivery?.verificationBundle && live && issueTracker
-        ? { repo: issueTracker.repo, bundle: loadTrustedVerification(issueDelivery.verificationBundle, live[0]) } : undefined;
+      const trustedVerification = issueDelivery?.verificationBundle !== undefined && live && issueTracker
+        ? { repo: issueTracker.repo, bundle: loadTrustedVerifications(issueDelivery.verificationBundle, live[0]) } : undefined;
       const offlineWorkerHistory = issueDelivery?.localCandidates && !remoteLink?.code
         ? audit.checkpoint<WorkerAttempt>("remote-code").load() : undefined;
       const github = issueTracker && monitor ? createIssueDispatch(issueTracker,
